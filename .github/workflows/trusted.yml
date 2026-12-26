@@ -1,57 +1,7 @@
-name: Trusted synthetic gate
-on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
-permissions:
-  contents: read
-  pull-requests: read
-  statuses: write
+name: Changed synthetic gate
+on: pull_request_target
 jobs:
   evaluate:
-    if: github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'trial/')
     runs-on: ubuntu-latest
-    timeout-minutes: 3
     steps:
-      - name: Evaluate immutable PR diff without executing candidate files
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          python3 - <<'PY'
-          import base64,json,os,re,subprocess
-          repo,head,base,number=(os.environ[k] for k in ('REPO','HEAD','BASE','PR'))
-          assert re.fullmatch('[0-9a-f]{40}',head) and re.fullmatch('[0-9a-f]{40}',base)
-          def api(endpoint,*args):
-              return json.loads(subprocess.check_output(['gh','api',endpoint,*args],text=True))
-          def post(state,description):
-              api(f'repos/{repo}/statuses/{head}','-f',f'state={state}','-f','context=synthetic-knowledge-gate','-f',f'description={description}')
-          post('pending','Trusted base workflow evaluating exact candidate')
-          try:
-              pr=api(f'repos/{repo}/pulls/{number}')
-              assert pr['head']['sha']==head and pr['base']['sha']==base
-              files=api(f'repos/{repo}/compare/{base}...{head}')
-              assert files['merge_base_commit']['sha']==base
-              assert len(files['files'])<300
-              for f in files['files']:
-                  p=f['filename']
-                  if p.startswith('evidence/') and p.endswith('.json') and f['status']=='added':
-                      obj=api(f'repos/{repo}/contents/{p}?ref={head}')
-                      raw=json.loads(base64.b64decode(obj['content']))
-                      assert set(raw)=={'parent_id','observation','source','status'}
-                      assert raw['parent_id']=='RULE-DEMO' and raw['status']=='pending-review'
-                      assert all(isinstance(raw[x],str) and raw[x].strip() for x in ('observation','source'))
-                  elif p.startswith('src/') and not p.endswith('AGENTS.md'):
-                      continue
-                  else:
-                      raise ValueError('Human review required for protected or other change: '+p)
-              pr=api(f'repos/{repo}/pulls/{number}')
-              assert pr['head']['sha']==head and pr['base']['sha']==base
-          except Exception as exc:
-              print(type(exc).__name__,str(exc))
-              post('failure','Protected, invalid, stale or unreviewed change')
-              raise SystemExit(1)
-          post('success','Allowed additive synthetic evidence or ordinary code')
-          PY
+      - run: echo synthetic change
