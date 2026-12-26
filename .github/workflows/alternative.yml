@@ -1,0 +1,16 @@
+name: Synthetic alternative status producer
+on:
+  push:
+    branches: ['trial/v2-app-source']
+permissions:
+  statuses: write
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Post intentionally unverified synthetic success
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context=synthetic-knowledge-gate -f description='Synthetic alternate status source fixture'
