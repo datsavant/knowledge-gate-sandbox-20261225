@@ -1,0 +1,11 @@
+name: Synthetic runner smoke test
+on:
+  push:
+    branches: ['trial/runner-smoke']
+permissions: {}
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "synthetic runner available"
